@@ -1,54 +1,80 @@
+<div align="center">
+
 # Voiceify
 
-**A template pipeline for fine-tuning an open LLM on your own writing and deploying it to Google Cloud,
-on a Cloud Run GPU that scales to zero.** Fork it, point it at your text, and get an IAM-protected API
-that rewrites anything in your voice. When nobody is calling it, no GPU is running and no GPU is billed.
+<h3>Fine-tune an open LLM on your own writing.<br>Deploy it to Google Cloud on a GPU that scales to zero.</h3>
 
-| You bring | The template does | You end up with |
-|---|---|---|
-| Some of your own writing, a Google Cloud project and a Meta API key | Collects and cleans the text, builds training pairs, fine-tunes Gemma 4 on a VM that deletes itself, judges the result blind, deploys it | Your own fine-tuned weights, evidence of whether they are any good, and an IAM-protected `POST /v1/rewrite` |
+[![CI](https://github.com/glukicov/Voiceify/actions/workflows/ci.yml/badge.svg)](https://github.com/glukicov/Voiceify/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.14](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+[![Gemma 4](https://img.shields.io/badge/model-Gemma%204-8E75B2?logo=googlegemini&logoColor=white)](#fine-tune)
+[![Cloud Run: scales to zero](https://img.shields.io/badge/Cloud%20Run-scales%20to%20zero-4285F4?logo=googlecloud&logoColor=white)](#deploy-scaling-to-zero)
+[![Website](https://img.shields.io/badge/author-website-1abc9c)](https://lukicov.com)
 
-What you would otherwise have to work out yourself:
+**[Quickstart](#quickstart-no-cloud-no-keys) · [Your writing](#use-your-own-writing) · [Fine-tune](#fine-tune) · [Deploy](#deploy-scaling-to-zero) · [API](#call-the-api) · [Your data](#where-your-data-goes) · [Costs](#what-it-costs-and-how-to-stop-it)**
 
-- **Scale to zero, both services.** The vLLM model server and the API gateway run with
-  `min-instances=0` and `max-instances=1`, so idle costs no compute and a runaway loop cannot order a fleet.
-- **Training that cleans up after itself.** `just train` hunts for a free L4 across regions, fine-tunes with
-  QLoRA, saves to your bucket and deletes the VM, with a hard time limit in case it forgets.
-- **An honest evaluation.** Whole documents are held out, an LLM judge scores the base model, the tuned
-  model and your originals, and a blind vote lets you find out whether you can recognise yourself.
-- **IAM-protected by default.** Google checks the caller's identity before any container starts. Some stages do
-  send text to other services: see [where your data goes](#where-your-data-goes).
-- **One command per stage.** Everything is a `just` recipe over a typed Python CLI. The data stages also
-  run as one ZenML pipeline.
-
-The voice is the example. If your task is "text in, better text out" and you have good outputs, swap the
-prompts in `pairs.py` and `prompting.py` and keep the rest.
-
-## How it works
+</div>
 
 ![Three stages: prepare your writing on your machine, fine-tune on a self-deleting GPU VM, and serve from two Cloud Run services that scale to zero](docs/architecture.svg)
 
-The trick is in stage 4. You already have the good outputs, because you wrote them. An LLM rewrites each
-passage as rough notes or neutral prose, and the model learns to go back the other way: rough in, you out.
+<p align="center"><i>The whole template. The GPUs exist only while they are training or serving.</i></p>
 
-![How the fine-tuning works, as a six-panel comic](docs/sft-story.svg)
+Fine-tuning a small model is the easy bit. The rest is where the weekends go: building a dataset, finding a free
+GPU, checking the result is any good, and serving it without paying for a GPU that sits there all night
+waiting for you 😅.
 
-The numbers in the comic come from one real run on about 90 passages. Yours will differ.
+Voiceify is a template for the lot. Point it at your writing and you get your own fine-tuned Gemma 4 behind an
+IAM-protected API that rewrites anything in your voice:
+
+```bash
+just pipeline                     # scrape, clean, build training pairs, upload
+just train google/gemma-4-E4B-it  # QLoRA on an L4 VM that deletes itself
+just pull google/gemma-4-E4B-it   # bring back the test outputs
+just judge                        # is it any good? ask a judge
+just blind && just vote           # then ask yourself, blind
+just build                        # container images
+just deploy-model                 # vLLM on a Cloud Run GPU, min instances 0
+just deploy-gateway               # the API in front of it
+```
+
+## Why use it
+
+| What you get | How it works |
+|---|---|
+| **Scales to zero** | The model and the API both run with no minimum instances and a maximum of one. Idle costs no compute, and a runaway loop cannot order a fleet. |
+| **Cleans up after itself** | `just train` hunts for a free L4 across regions, trains, saves to your bucket and deletes the VM. A hard time limit covers the day it forgets. |
+| **Tells you the truth** | Whole documents are held out. An LLM judge scores the base model, the tuned model and your originals, then a blind vote finds out whether you can recognise yourself. |
+| **Locked down** | Google checks who is calling before any container starts, and each job has its own narrow service account. |
+| **One command per stage** | `just` recipes over a typed Python CLI. The data stages also run as one ZenML pipeline. |
+
+> [!TIP]
+> The voice is only the example. If your task is "text in, better text out" and you have good outputs, swap the
+> prompts in `pairs.py` and `prompting.py` and keep the rest.
 
 ## Quickstart: no cloud, no keys
 
 You need [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/).
 
 ```bash
-git clone <this repository> voiceify
-cd voiceify
+git clone https://github.com/glukicov/Voiceify.git
+cd Voiceify
 just setup
 just scrape && just features && just index
 just search "things that broke quietly" -k 2
 ```
 
-This uses the six short posts in `data/manual/`, written by someone who does not exist. They prove that the
-pipeline runs. They will not teach a model much.
+This uses six short posts written by someone who does not exist. They prove that the pipeline runs. They will not
+teach a model much. To start your own, press **Use this template** or fork the repository.
+
+## How it learns your voice
+
+You already have the good outputs, because you wrote them. An LLM rewrites each passage as rough notes or neutral
+prose, and the model learns to go back the other way: rough in, you out.
+
+![How the fine-tuning works, as a six-panel comic](docs/sft-story.svg)
+
+<p align="center"><i>The numbers come from one real run on about 90 passages. Yours will differ.</i></p>
 
 ## Use your own writing
 
@@ -103,9 +129,10 @@ It enables the APIs and creates a bucket, an image repository and one narrow ser
 training VM's account can write to the bucket and delete VMs named `voiceify-*`, and nothing else. Read
 [`scripts/gcp_setup.sh`](scripts/gcp_setup.sh) first anyway; it is short. A project of its own is a good idea.
 
-**Ask for GPU quota now.** New projects usually have none. You need one L4 for Compute Engine
-(`GPUS_ALL_REGIONS` and the regional L4 quota) and one L4 without zonal redundancy for Cloud Run. Approval
-can take a while, which makes it the slowest stage in the pipeline.
+> [!IMPORTANT]
+> **Ask for GPU quota now.** New projects usually have none. You need one L4 for Compute Engine
+> (`GPUS_ALL_REGIONS` and the regional L4 quota) and one L4 without zonal redundancy for Cloud Run. Approval can
+> take a while, which makes it the slowest stage in the pipeline.
 
 ## Fine-tune
 
@@ -142,12 +169,10 @@ just rewrite "We are pleased to announce that the meeting has been moved to Thur
 
 ![One request: Google checks identity, the gateway and the GPU model wake up, the rewrite comes back, and both return to zero when idle](docs/request.svg)
 
-To edit either diagram, open `docs/architecture.excalidraw` or `docs/request.excalidraw` on [excalidraw.com](https://excalidraw.com)
-and export it over the SVG.
-
-The catch with scaling to zero is the cold start. The first request after a quiet spell takes minutes while
-about 15 GB of weights load; later ones skip that. For an always-warm service, change `--min-instances` to 1
-in the `deploy-model` recipe and accept paying for a GPU around the clock.
+> [!NOTE]
+> The catch with scaling to zero is the cold start. The first request after a quiet spell takes minutes while
+> about 15 GB of weights load; later ones skip that. For an always-warm service, change `--min-instances` to 1 in
+> the `deploy-model` recipe and accept paying for a GPU around the clock.
 
 To serve the model in another region, set `MODEL_REGION` in `.env`.
 
@@ -171,6 +196,9 @@ handle=$(printf '%s' 'Some neutral text.' | uv run --script scripts/voiceify_cli
 uv run --script scripts/voiceify_client.py result "$handle"
 ```
 
+<details>
+<summary><b>Error codes</b></summary>
+
 | Status | Meaning |
 |---|---|
 | 403 | the caller is not allowed |
@@ -178,6 +206,8 @@ uv run --script scripts/voiceify_client.py result "$handle"
 | 429 | over 120 requests a minute or 5,000 a day; see `Retry-After` |
 | 502 | the model call failed |
 | 503 | the queue is full; see `Retry-After` |
+
+</details>
 
 ## Where your data goes
 
@@ -214,6 +244,9 @@ two Cloud Run services (`voiceify` and `voiceify-model`), the `voiceify` Artifac
 
 ## Going further
 
+<details>
+<summary><b>Harder inputs, a Gemini editor, a bigger model and DPO</b></summary>
+
 - **Harder inputs.** `just run register-datasets artifacts/candidates/my-voice` adds chat, forum, hype and
   formal versions of each passage, which helps when real inputs are messier than notes. Then run
   `just run publish-candidate my-voice` and
@@ -229,10 +262,14 @@ two Cloud Run services (`voiceify` and `voiceify-model`), the `voiceify` Artifac
 - **Preference tuning.** `jobs/preference.py` continues a run with DPO. In the example run it removed slang
   and invented facts, so it is not the default.
 
+</details>
+
 The main settings are in [`.env.example`](.env.example), and all of them are in
 [`config.py`](src/voiceify/config.py).
 
-## Development
+## Contributing
+
+Issues and pull requests are welcome. `main` only takes pull requests that pass CI.
 
 ```bash
 just check   # what CI runs: hooks, lint, types, tests
@@ -240,5 +277,17 @@ just check   # what CI runs: hooks, lint, types, tests
 
 Tests use the real embedding model and live public pages. Those that need the Meta API skip without a key, and
 nothing in the suite touches Google Cloud. Coding agents should read [AGENTS.md](AGENTS.md).
+To edit a diagram, open its `.excalidraw` file from `docs/` on [excalidraw.com](https://excalidraw.com) and export it
+over the SVG.
 
-Released under the [MIT License](LICENSE). Gemma and the other models have their own terms.
+---
+
+<div align="center">
+
+If this saves you a weekend, a ⭐ helps other people find it.
+
+**[More projects and writing on my website](https://lukicov.com)**
+
+<sub>Released under the <a href="LICENSE">MIT License</a>. Gemma and the other models have their own terms.</sub>
+
+</div>
