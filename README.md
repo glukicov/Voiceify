@@ -25,26 +25,7 @@ prompts in `pairs.py` and `prompting.py` and keep the rest.
 
 ## How it works
 
-```mermaid
-flowchart LR
-  subgraph local["Your machine"]
-    A["1 scrape<br/>your writing"] --> B["2 features<br/>clean and chunk"]
-    B --> C["3 index<br/>embeddings"]
-    B --> D["4 pairs<br/>roughen each passage"]
-    C --> E["5 datasets<br/>train / test"]
-    D --> E
-    H["7 judge + blind vote"]
-  end
-  subgraph gcp["Your Google Cloud project"]
-    F["6 train<br/>QLoRA on a self-deleting L4 VM"] --> G[("Cloud Storage<br/>weights + index")]
-    G --> I["8 Cloud Run GPU<br/>vLLM, scales to zero"]
-    J["8 Cloud Run CPU<br/>gateway, scales to zero"] --> I
-    G --> J
-  end
-  E --> F
-  F --> H
-  K["You or your bot"] -->|"Google identity token"| J
-```
+![Three stages: prepare your writing on your machine, fine-tune on a self-deleting GPU VM, and serve from two Cloud Run services that scale to zero](docs/architecture.svg)
 
 The trick is in stage 4. You already have the good outputs, because you wrote them. An LLM rewrites each
 passage as rough notes or neutral prose, and the model learns to go back the other way: rough in, you out.
@@ -156,21 +137,10 @@ just deploy-gateway    # the private API in front of it
 just rewrite "We are pleased to announce that the meeting has been moved to Thursday."
 ```
 
-```mermaid
-sequenceDiagram
-  participant C as Caller
-  participant E as Google's edge
-  participant G as Gateway (CPU)
-  participant M as Model (L4 GPU)
-  C->>E: POST /v1/rewrite + identity token
-  E-->>C: 403 if not allowed, nothing starts
-  E->>G: start if at zero
-  G->>G: retrieve 2 of your passages
-  G->>M: prompt (starts if at zero)
-  M-->>G: rewrite
-  G-->>C: text, model, exemplars
-  Note over G,M: idle again: both return to zero
-```
+![One request: Google checks identity, the gateway and the GPU model wake up, the rewrite comes back, and both return to zero when idle](docs/request.svg)
+
+To edit either diagram, open `docs/architecture.excalidraw` or `docs/request.excalidraw` on [excalidraw.com](https://excalidraw.com)
+and export it over the SVG.
 
 The catch with scaling to zero is the cold start. The first request after a quiet spell takes minutes while
 about 15 GB of weights load; later ones skip that. For an always-warm service, change `--min-instances` to 1

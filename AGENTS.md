@@ -29,6 +29,7 @@ deploy/model/            vLLM image for the GPU Cloud Run service; the gateway i
 data/                    scrape_links.json (seed links), manual/ (a fictional corpus for users to replace), eval/ (probe inputs)
 artifacts/               generated stage outputs (gitignored); documents.jsonl is stage 1
 tests/                   pytest with neutral public URLs, a fictional corpus in tests/corpus, the real bge-small embedder and the real Meta API
+docs/                    README images; architecture and request are Excalidraw: edit the .excalidraw, then re-export the .svg
 notebooks/               marimo notebooks (plain .py files): explore.py (corpus), blind_test.py (vote, then reveal)
 scripts/                 gcp_setup.sh (one-off cloud setup), voiceify_client.py (API client), probes, github_settings.sh
 ```
