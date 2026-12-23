@@ -13,7 +13,10 @@ BACKUPS = "https://example.org/posts/backup-story"
 
 
 def test_every_manual_article_parses_and_is_a_seed_link() -> None:
-    seed = SeedLinks.load(REPO_ROOT / "data" / "scrape_links.json")
+    path = REPO_ROOT / "data" / "scrape_links.json"
+    if not path.is_file():
+        pytest.skip("the corpus is kept out of git in this fork")
+    seed = SeedLinks.load(path)
     for link, document in load_manual(MANUAL_DIR, seed.user_full_name).items():
         assert link in seed.flat
         assert document.link == link

@@ -4,6 +4,7 @@ import hashlib
 import json
 import shutil
 import subprocess
+import time
 from collections.abc import Iterator
 from functools import partial
 from typing import Any
@@ -20,6 +21,7 @@ from voiceify.serve import (
     RateLimiter,
     UpstreamAuth,
     UpstreamReplyError,
+    caller_label,
     completion_text,
     completion_texts,
     create_app,
@@ -366,6 +368,42 @@ def test_stripped_cloud_run_token_is_checked_for_issuer_expiry_and_email(google_
     assert verifier.caller(with_claims(token, iss="https://evil.example.org")) is None
     assert verifier.caller("a.%%%.") is None
     assert verifier.caller(strip_signature(token).replace("SIGNATURE_REMOVED_BY_GOOGLE", "forged")) is None
+
+
+def stripped_token(**claims: object) -> str:
+    """A token as Cloud Run forwards it: real structure, signature already removed at the edge."""
+    base = {
+        "iss": "https://accounts.google.com",
+        "exp": time.time() + 600,
+        "email": "bot@example.org",
+        "aud": "https://gateway.example.org",
+    }
+    payload = base64.urlsafe_b64encode(json.dumps(base | claims).encode()).decode().rstrip("=")
+    return f"e30.{payload}.SIGNATURE_REMOVED_BY_GOOGLE"
+
+
+def test_a_configured_audience_must_match() -> None:
+    allowed = ["bot@example.org"]
+    assert IdentityVerifier(allowed).caller(stripped_token(aud="https://other.example.org")) == "bot@example.org"
+    verifier = IdentityVerifier(allowed, ["https://gateway.example.org"])
+    assert verifier.caller(stripped_token()) == "bot@example.org"
+    assert verifier.caller(stripped_token(aud="https://other.example.org")) is None
+
+
+def test_rejections_never_log_an_email_or_token_contents(caplog: pytest.LogCaptureFixture) -> None:
+    verifier = IdentityVerifier(["bot@example.org"])
+    unparseable = base64.urlsafe_b64encode(b"stranger@example.org is not json").decode().rstrip("=")
+    assert verifier.caller(stripped_token(email="stranger@example.org")) is None
+    assert verifier.caller(f"{unparseable}.{unparseable}.c2ln") is None
+    assert len(caplog.records) == 2
+    assert "stranger" not in caplog.text
+    assert unparseable not in caplog.text
+
+
+def test_iam_callers_are_logged_by_position_not_email() -> None:
+    settings = Settings(auth_mode="iam", allowed_callers=("bot@example.org", "Me@example.org"))
+    assert caller_label(settings, "me@example.org") == "caller 2"
+    assert caller_label(Settings(), "0123456789abcdef") == "01234567"
 
 
 def test_voice_exemplars_skip_papers_and_transcripts_that_topical_retrieval_prefers(embedder: FastEmbedder) -> None:

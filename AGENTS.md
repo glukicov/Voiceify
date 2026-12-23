@@ -77,7 +77,8 @@ Run `just check` before saying a change is done. Ask the user before `just githu
 
 ## Git
 
-Branch as `feature/<topic>` or `fix/<topic>`; `main` is protected by the ruleset. PRs are
+Branch as `feature/<topic>` or `fix/<topic>`; `just github-settings` protects `main` with the ruleset in
+`.github/rulesets/main.json`; a fresh fork is unprotected until someone runs it. PRs are
 squash-merged, so the PR title is the commit subject: short and imperative.
 
 ## Do not

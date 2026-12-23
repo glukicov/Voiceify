@@ -17,14 +17,18 @@ jobs:
       FORCE_COLOR: "1"
       UV_LOCKED: "1"
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out (actions/checkout v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.3.0
+      - name: Install uv (astral-sh/setup-uv v10.3.0)
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884
         with:
+          version: "0.14.0"
           enable-cache: true
       - run: uv sync
-      - uses: actions/cache@v6
+      - name: Cache hooks (actions/cache v6.1.0)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}

@@ -5,6 +5,14 @@ meta() {
   curl -sf -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/instance/$1"
 }
 
+delete_self() {
+  local project token
+  project=$(curl -sf -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/project/project-id)
+  token=$(meta service-accounts/default/token | sed -E 's/.*"access_token" *: *"([^"]+)".*/\1/')
+  curl -sS --fail-with-body --retry 5 --retry-all-errors -X DELETE -H @- \
+    "https://compute.googleapis.com/compute/v1/projects/${project}/zones/${ZONE}/instances/${NAME}" <<< "Authorization: Bearer ${token}"
+}
+
 NAME=$(meta name)
 ZONE=$(meta zone | awk -F/ '{print $NF}')
 BUCKET=$(meta attributes/bucket)
@@ -26,7 +34,7 @@ finish() {
   if [[ -f "${LOG}" ]]; then
     gcloud storage cp "${LOG}" "gs://${BUCKET}/${RUN}/train.log" || true
   fi
-  gcloud compute instances delete "${NAME}" --zone "${ZONE}" --quiet
+  delete_self
 }
 trap finish EXIT
 
@@ -47,7 +55,7 @@ until nvidia-smi > /dev/null 2>&1; do sleep 10; done
 nvidia-smi
 
 export HOME=/root UV_INSTALL_DIR=/usr/local/bin PYTHONUNBUFFERED=1
-curl -LsSf https://astral.sh/uv/install.sh | sh
+curl -LsSf https://astral.sh/uv/0.13.7/install.sh | sh
 uv venv /work/venv --python 3.12
 uv pip install --python /work/venv/bin/python -r /work/requirements.txt
 /work/venv/bin/python "/work/${ENTRYPOINT}" --data=/work/data --out=/work/out ${TRAIN_ARGS} 2>&1 | tee "${LOG}"

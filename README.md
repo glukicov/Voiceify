@@ -1,8 +1,8 @@
 # Voiceify
 
 **A template pipeline for fine-tuning an open LLM on your own writing and deploying it to Google Cloud,
-on a Cloud Run GPU that scales to zero.** Fork it, point it at your text, and get a private API that
-rewrites anything in your voice. When nobody is calling it, no GPU is running and no GPU is billed.
+on a Cloud Run GPU that scales to zero.** Fork it, point it at your text, and get an IAM-protected API
+that rewrites anything in your voice. When nobody is calling it, no GPU is running and no GPU is billed.
 
 | You bring | The template does | You end up with |
 |---|---|---|
@@ -16,7 +16,8 @@ What you would otherwise have to work out yourself:
   QLoRA, saves to your bucket and deletes the VM, with a hard time limit in case it forgets.
 - **An honest evaluation.** Whole documents are held out, an LLM judge scores the base model, the tuned
   model and your originals, and a blind vote lets you find out whether you can recognise yourself.
-- **Private by default.** Google checks the caller's identity before any container starts.
+- **IAM-protected by default.** Google checks the caller's identity before any container starts. Some stages do
+  send text to other services: see [where your data goes](#where-your-data-goes).
 - **One command per stage.** Everything is a `just` recipe over a typed Python CLI. The data stages also
   run as one ZenML pipeline.
 
@@ -61,8 +62,10 @@ pipeline runs. They will not teach a model much.
 Use text you wrote and have the right to train on. Aim for at least 50 passages of a paragraph or more:
 variety helps more than volume, and one long thesis will happily drown out everything else.
 
-If your fork is public, so is `data/`. `artifacts/` is ignored by git, but the trained weights can still
-repeat passages from your corpus, so think before you publish those.
+> [!WARNING]
+> **`data/` is tracked by git.** In a public fork, committing your corpus or your link list publishes it. Keep
+> the fork private, or add `data/manual/` and `data/scrape_links.json` to `.gitignore` and run
+> `git rm --cached` on them first. Trained weights can repeat passages too, so think before sharing those.
 
 ## Build the training set
 
@@ -96,9 +99,9 @@ Set `APP_GCP_PROJECT_ID` and `APP_GCS_BUCKET` (a globally unique name) in `.env`
 just gcp-setup
 ```
 
-It enables the APIs and creates a bucket, an image repository and two service accounts. Read
-[`scripts/gcp_setup.sh`](scripts/gcp_setup.sh) first: it also gives the project's default compute account the
-rights the training VM needs to save its work and delete itself. A project of its own is a good idea.
+It enables the APIs and creates a bucket, an image repository and one narrow service account per job. The
+training VM's account can write to the bucket and delete VMs named `voiceify-*`, and nothing else. Read
+[`scripts/gcp_setup.sh`](scripts/gcp_setup.sh) first anyway; it is short. A project of its own is a good idea.
 
 **Ask for GPU quota now.** New projects usually have none. You need one L4 for Compute Engine
 (`GPUS_ALL_REGIONS` and the regional L4 quota) and one L4 without zonal redundancy for Cloud Run. Approval
@@ -133,7 +136,7 @@ Do the blind vote. The judge is quick, but it has never met you.
 ```bash
 just build             # vLLM and gateway images, on Cloud Build
 just deploy-model      # the fine-tuned model on one L4
-just deploy-gateway    # the private API in front of it
+just deploy-gateway    # the IAM-protected API in front of it
 just rewrite "We are pleased to announce that the meeting has been moved to Thursday."
 ```
 
@@ -176,6 +179,26 @@ uv run --script scripts/voiceify_client.py result "$handle"
 | 502 | the model call failed |
 | 503 | the queue is full; see `Retry-After` |
 
+## Where your data goes
+
+Access control and data location are different things. The API only answers callers you allow, but your text
+does visit other services:
+
+| Service | What it receives or keeps |
+|---|---|
+| Meta API | Your passages, to build pairs. Your held-out originals and the models' rewrites, to judge them. Incoming text too, if you deploy with `just deploy-gateway meta` |
+| Vertex AI (EU) | Incoming text, drafts and examples of your writing, only if you turn on the Gemini editor |
+| Cloud Storage | Training sets, retrieval index, generations, training logs and weights |
+| Cloud Logging | Text lengths, timings and errors. Callers appear as "caller 1", their position in the allow-list, not by email. The text itself is not logged |
+
+Nothing in the bucket expires by itself, and Cloud Storage keeps deleted objects for a further 7 days unless you
+change its soft-delete policy. Cloud Logging keeps application logs for 30 days by default. To forget a
+document, delete it from `data/` and `artifacts/`, rebuild, upload again, and retrain: the old weights have
+already read it.
+
+IAM mode trusts Cloud Run to have checked each token's signature. Do not host the gateway anywhere else in
+that mode.
+
 ## What it costs, and how to stop it
 
 `just billable` lists the VMs, services, images and storage this project has in your account.
@@ -185,9 +208,9 @@ uv run --script scripts/voiceify_client.py result "$handle"
 - **Always there:** storage for weights and images. Small, but not zero, unlike the GPUs.
 - **Elsewhere:** Meta API calls for pairs and judging.
 
-Set a budget alert. To remove everything, delete the project if it holds nothing else. Otherwise delete the
-two Cloud Run services (`voiceify` and `voiceify-model`), the `voiceify` Artifact Registry repository, the two
-`voiceify-*` service accounts and the bucket. The bucket holds your weights, and there is no undo.
+Set a budget alert. Deleting the Cloud Run services does not delete your data or weights. To remove everything, delete the project if it holds nothing else. Otherwise delete the
+two Cloud Run services (`voiceify` and `voiceify-model`), the `voiceify` Artifact Registry repository, the five
+`voiceify-*` service accounts, the `voiceifyVmDeleter` role and the bucket. The bucket holds your weights.
 
 ## Going further
 
@@ -198,15 +221,16 @@ two Cloud Run services (`voiceify` and `voiceify-model`), the `voiceify` Artifac
   timestamped folder; deploy one with
   `just weights_prefix=candidates/my-voice/runs/gemma-4-e4b-it/TIMESTAMP/merged deploy-model`.
 - **A Gemini editor.** A small model drops facts. `just source_editor=gemini-4-carbon deploy-gateway` has
-  Gemini plan the rewrite, your model write three drafts, and Gemini pick or repair one. It is slower and adds
-  Vertex AI charges. It learns from rough and formal examples, so build a `register-datasets` candidate first
+  Gemini plan the rewrite, your model write three drafts, and Gemini pick or repair one. It is slower, adds
+  Vertex AI charges, and sends the request text and examples of your writing to Vertex AI. It learns from rough and formal examples, so build a `register-datasets` candidate first
   and copy its `datasets/` and `index/` folders to `gs://BUCKET/serving/`.
 - **A bigger model.** `just train google/gemma-4-12B-it`, then
   `just deploy-model gemma-4-12b-it bitsandbytes` to squeeze it onto an L4.
 - **Preference tuning.** `jobs/preference.py` continues a run with DPO. In the example run it removed slang
   and invented facts, so it is not the default.
 
-Every setting is in [`.env.example`](.env.example) and [`config.py`](src/voiceify/config.py).
+The main settings are in [`.env.example`](.env.example), and all of them are in
+[`config.py`](src/voiceify/config.py).
 
 ## Development
 

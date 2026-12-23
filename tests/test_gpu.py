@@ -39,6 +39,7 @@ def test_the_vm_has_one_l4_deletes_itself_and_carries_the_job_metadata() -> None
     assert f"--max-run-duration={settings.gpu_max_run_hours}h" in command
     assert "--instance-termination-action=DELETE" in command
     assert "--zone=us-west1-a" in command
+    assert f"--service-account=voiceify-trainer@{settings.gcp_project_id}.iam.gserviceaccount.com" in command
     assert f"--project={settings.gcp_project_id}" in command
     assert "--metadata=bucket=b,train-args=--limit=0" in command
     assert f"--metadata-from-file=startup-script={JOBS_DIR / 'vm_startup.sh'}" in command

@@ -81,6 +81,7 @@ def create_vm_command(settings: Settings, name: str, zone: str, metadata: dict[s
         "--image-project=deeplearning-platform-release",
         "--boot-disk-size=200GB",
         "--boot-disk-type=pd-ssd",
+        f"--service-account=voiceify-trainer@{settings.gcp_project_id}.iam.gserviceaccount.com",
         "--scopes=cloud-platform",
         f"--max-run-duration={settings.gpu_max_run_hours}h",
         "--instance-termination-action=DELETE",

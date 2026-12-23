@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     Validation happens once at load time, so a typo in deployment fails fast at startup rather than
     deep inside a request or a pipeline step.
 
+    ``allowed_audiences`` lists the audiences an identity token may carry. Empty leaves that check to Cloud Run
+    IAM, which has already made it; set it to narrow further (include gcloud's own client id to keep ``just rewrite``).
+
     Three fields tie the pipeline to one particular corpus and are empty until you fill them in:
     ``sampled_links`` (long formal documents such as a thesis, of which only ``sampled_link_chunks`` evenly spaced
     passages are used, always for training), ``excluded_links`` (near-duplicates of held-out documents) and
@@ -102,6 +105,7 @@ class Settings(BaseSettings):
     auth_mode: Literal["key", "iam"] = "key"
     api_keys: SecretStr | None = None
     allowed_callers: tuple[str, ...] = ()
+    allowed_audiences: tuple[str, ...] = ()
     model_url: str | None = None
     model_name: str = "voiceify"
     model_api_key: SecretStr | None = None

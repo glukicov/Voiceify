@@ -9,7 +9,9 @@ model_service := "voiceify-model"
 registry := region + "-docker.pkg.dev/" + project + "/voiceify"
 gateway_image := registry + "/gateway:latest"
 model_image := registry + "/model:latest"
-sa := "voiceify-run@" + project + ".iam.gserviceaccount.com"
+model_sa := "voiceify-model@" + project + ".iam.gserviceaccount.com"
+gateway_sa := "voiceify-gateway@" + project + ".iam.gserviceaccount.com"
+build_sa := "projects/" + project + "/serviceAccounts/voiceify-build@" + project + ".iam.gserviceaccount.com"
 caller := "voiceify-caller@" + project + ".iam.gserviceaccount.com"
 weights_bucket := bucket
 weights_prefix := ""
@@ -93,6 +95,10 @@ datasets:
 pipeline:
     uv run voiceify pipeline
 
+# Re-resolve the training VM's dependencies (jobs/requirements.in) into a hashed lock
+lock-training:
+    uv pip compile jobs/requirements.in -o jobs/requirements.txt --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_28 --custom-compile-command "just lock-training" --quiet
+
 # Upload the datasets the GPU job trains on
 upload-datasets: cloud
     gcloud storage cp artifacts/datasets/*.jsonl gs://{{ bucket }}/datasets/ --project={{ project }}
@@ -123,8 +129,10 @@ vote:
 
 # Build the vLLM model image and the CPU gateway image with Cloud Build
 build: cloud
-    gcloud builds submit deploy/model --tag={{ registry }}/model:latest --region={{ region }} --project={{ project }} --machine-type=e2-highcpu-8 --disk-size=100
-    gcloud builds submit . --tag={{ registry }}/gateway:latest --region={{ region }} --project={{ project }}
+    gcloud builds submit deploy/model --tag={{ registry }}/model:latest --region={{ region }} --project={{ project }} --machine-type=e2-highcpu-8 --disk-size=100 \
+      --service-account={{ build_sa }} --default-buckets-behavior=regional-user-owned-bucket
+    gcloud builds submit . --tag={{ registry }}/gateway:latest --region={{ region }} --project={{ project }} \
+      --service-account={{ build_sa }} --default-buckets-behavior=regional-user-owned-bucket
 
 # Upload the retrieval index and the editor's demonstrations, which the gateway reads (`just pipeline` does this too)
 upload-index: cloud
@@ -134,7 +142,7 @@ upload-index: cloud
 # Deploy a fine-tuned run from the bucket on one scale-to-zero L4 (set weights_prefix to serve another folder)
 deploy-model run="gemma-4-e4b-it" quantization="": cloud
     gcloud run deploy {{ model_service }} --image={{ model_image }} --region={{ model_region }} --project={{ project }} \
-      --service-account={{ sa }} --no-allow-unauthenticated --port=8000 \
+      --service-account={{ model_sa }} --no-allow-unauthenticated --port=8000 \
       --gpu=1 --gpu-type=nvidia-l4 --no-gpu-zonal-redundancy --cpu=8 --memory=32Gi --no-cpu-throttling \
       --min-instances=0 --max-instances=1 --concurrency=4 --timeout=900 \
       --add-volume=name=weights,type=cloud-storage,bucket={{ weights_bucket }},readonly=true \
@@ -164,7 +172,7 @@ deploy-gateway upstream="model" tag="": cloud
       model_name=$(jq -er '.spec.template.spec.containers[0].env[] | select(.name == "SERVED_MODEL_NAME") | .value' <<< "${service}")
       secrets=(--clear-secrets)
       gcloud run services add-iam-policy-binding {{ model_service }} --region={{ model_region }} --project={{ project }} \
-        --member=serviceAccount:{{ sa }} --role=roles/run.invoker --quiet > /dev/null
+        --member=serviceAccount:{{ gateway_sa }} --role=roles/run.invoker --quiet > /dev/null
     fi
     printf '%s\n' "APP_AUTH_MODE: iam" "APP_GCP_PROJECT_ID: {{ project }}" "APP_ALLOWED_CALLERS: '[\"{{ caller }}\", \"${me}\"]'" \
       "APP_ARTIFACTS_DIR: /data/{{ serving_dir }}" "APP_MODEL_URL: ${model_url}" "APP_MODEL_NAME: ${model_name}" > "${env_file}"
@@ -187,8 +195,12 @@ deploy-gateway upstream="model" tag="": cloud
       fi
       printf '%s\n' 'APP_SOURCE_EDITOR_PRIMARY_TIMEOUT_SECONDS: "60"' 'APP_SERVE_WAKE_WRITER: "true"' >> "${env_file}"
     fi
+    if [[ "{{ upstream }}" == "model" && -n "{{ source_editor }}" ]]; then
+      gcloud projects add-iam-policy-binding {{ project }} --member=serviceAccount:{{ gateway_sa }} \
+        --role=roles/aiplatform.user --condition=None --quiet > /dev/null
+    fi
     gcloud run deploy voiceify --image={{ gateway_image }} --region={{ region }} --project={{ project }} \
-      --service-account={{ sa }} --no-allow-unauthenticated --cpu=1 --memory=2Gi \
+      --service-account={{ gateway_sa }} --no-allow-unauthenticated --cpu=1 --memory=2Gi \
       --min-instances=0 --max-instances=1 --concurrency=16 --timeout=900 \
       --add-volume=name=data,type=cloud-storage,bucket={{ bucket }},readonly=true \
       --add-volume-mount=volume=data,mount-path=/data \

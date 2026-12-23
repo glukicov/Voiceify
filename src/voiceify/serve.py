@@ -264,12 +264,16 @@ class IdentityVerifier:
     trusted for authenticity (Google checked it, which is why the service must stay
     ``--no-allow-unauthenticated``), and only its issuer, expiry and email are checked here. A token that
     still carries a real signature is fully verified. Verified tokens are cached until they expire, so
-    Google's signing keys are not fetched per request.
+    Google's signing keys are not fetched per request. Anywhere other than behind Cloud Run IAM, a stripped
+    token is a forgery anyone can write, so do not host IAM mode elsewhere.
+
+    Rejections are logged without the email or the library's message, which can quote the token's contents.
     """
 
-    def __init__(self, allowed: Iterable[str]) -> None:
-        """``allowed`` holds the service-account (or user) emails that may call the gateway."""
+    def __init__(self, allowed: Iterable[str], audiences: Iterable[str] = ()) -> None:
+        """``allowed`` holds the emails that may call the gateway; ``audiences``, if any, what tokens must be for."""
         self._allowed = frozenset(email.lower() for email in allowed)
+        self._audiences = frozenset(audiences)
         self._cache: dict[str, tuple[str, float]] = {}
 
     def caller(self, token: str) -> str | None:
@@ -283,11 +287,16 @@ class IdentityVerifier:
         try:
             claims = self._verify(token) if signed else self._unsigned(token)
         except ValueError as error:
-            log.warning("Rejected token (%d segments, signed=%s): %s", token.count(".") + 1, signed, error)
+            log.warning(
+                "Rejected token (%d segments, signed=%s): %s", token.count(".") + 1, signed, type(error).__name__
+            )
+            return None
+        if self._audiences and claims.get("aud") not in self._audiences:
+            log.warning("Rejected caller: token was issued for another audience")
             return None
         email = str(claims.get("email", "")).lower()
         if email not in self._allowed or not claims.get("email_verified", True):
-            log.warning("Rejected caller %r: not on the allow-list", email)
+            log.warning("Rejected caller: not on the allow-list")
             return None
         self._cache[digest] = (email, float(claims["exp"]))
         return email
@@ -384,6 +393,14 @@ def voice_exemplars[T](hits: list[tuple[Chunk, T]], count: int) -> list[tuple[Ch
     return [hit for hit in hits if not any(marker in hit[0].link for marker in VOICE_EXCLUDED)][:count]
 
 
+def caller_label(settings: Settings, key_id: str) -> str:
+    """Name a caller in logs without personal data: a key's digest prefix, or a position on the allow-list."""
+    if settings.auth_mode == "key":
+        return key_id[:8]
+    callers = [email.lower() for email in settings.allowed_callers]
+    return f"caller {callers.index(key_id) + 1}"
+
+
 def key_ids(settings: Settings) -> dict[str, str]:
     """Use a full digest for per-caller rate limits and sharing in-flight work."""
     raw = settings.api_keys.get_secret_value() if settings.api_keys else ""
@@ -409,7 +426,7 @@ def create_app(settings: Settings | None = None, embedder: Embedder | None = Non
     settings = settings or Settings()
     logging.basicConfig(level=settings.log_level, format="%(levelname)s %(name)s: %(message)s")
     keys = key_ids(settings)
-    verifier = IdentityVerifier(settings.allowed_callers)
+    verifier = IdentityVerifier(settings.allowed_callers, settings.allowed_audiences)
     if settings.auth_mode == "key" and not keys:
         raise RuntimeError("APP_API_KEYS is empty; refusing to start an API that nobody can or everybody could call")
     if settings.auth_mode == "iam" and not settings.allowed_callers:
@@ -600,7 +617,7 @@ def create_app(settings: Settings | None = None, embedder: Embedder | None = Non
         body: RewriteRequest, key_id: str, disconnected: DisconnectCheck
     ) -> tuple[RewriteResponse, dict[str, str]]:
         deadline = asyncio.get_running_loop().time() + settings.upstream_timeout_seconds
-        log_caller = key_id[:8] if settings.auth_mode == "key" else key_id
+        log_caller = caller_label(settings, key_id)
         headers: dict[str, str] = {}
         index, embedder_, client = runtime.ready()
         query = await asyncio.to_thread(embedder_.embed_query, body.text)
