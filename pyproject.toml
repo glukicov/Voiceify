@@ -1,0 +1,108 @@
+[project]
+name = "voiceify"
+version = "0.1.0"
+description = "Fine-tune Gemma on your own writing with QLoRA, then serve it on Google Cloud Run"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.14",
+  "Typing :: Typed",
+]
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "defusedxml>=0.7.1",
+    "fastapi>=0.141.1",
+    "fastembed>=0.9.1",
+    "google-cloud-aiplatform>=2.9.0",
+    "google-cloud-storage>=3.17.1",
+    "html2text>=2025.4.15",
+    "httpx>=0.28.1",
+    "numpy>=2.5.4",
+    "openai>=3.50.0",
+    "pydantic>=2.12.5",
+    "pydantic-settings>=2.15.0",
+    "regex>=2026.11.25",
+    "typer>=0.27.3",
+    "uvicorn>=0.54.0",
+    "zenml[local]>=0.98.1",
+]
+
+[project.scripts]
+voiceify = "voiceify.cli:app"
+
+[dependency-groups]
+dev = [
+    "marimo>=0.25.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.0",
+    "rust-just>=1.58.0",
+    "ty>=0.0.86",
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+src = ["src", "tests", "scripts", "notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "D", "UP", "B", "S", "C4", "SIM", "PTH", "PT", "RET", "T20", "RUF"]
+ignore = ["D100", "D104", "D105", "D107", "D203", "D213"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D"]
+"notebooks/**" = ["D", "B018", "T20"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.ty.environment]
+python-version = "3.14"
+
+[tool.ty.src]
+include = ["src", "tests", "scripts"]
+
+[tool.ty.rules]
+possibly-unresolved-reference = "error"
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = [
+  "-ra",
+  "--strict-markers",
+  "--strict-config",
+  "--import-mode=importlib",
+]
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["voiceify"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 30
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "if __name__ == .__main__.:",
+  "raise NotImplementedError",
+]

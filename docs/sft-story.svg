@@ -1,0 +1,220 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1260" viewBox="0 0 1800 1260" font-family="'Chalkboard SE', 'Comic Neue', 'Comic Sans MS', cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="3"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+    </marker>
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.3" fill="#e9e3d3"/>
+    </pattern>
+  </defs>
+
+  <rect width="1800" height="1260" fill="#fffdf6"/>
+  <rect width="1800" height="1260" fill="url(#dots)"/>
+
+  <text x="900" y="58" text-anchor="middle" font-size="40" font-weight="bold" fill="#222">How Voiceify learns to sound like you</text>
+  <text x="900" y="94" text-anchor="middle" font-size="22" fill="#555">supervised fine-tuning (QLoRA) of Gemma 4 E4B, in six panels</text>
+
+  <!-- Panel 1 -->
+  <g transform="translate(30,120)">
+    <rect width="560" height="530" rx="18" fill="#fff" stroke="#222" stroke-width="3.5" filter="url(#rough)"/>
+    <rect x="16" y="14" width="300" height="44" rx="8" fill="#ffe27a" stroke="#222" stroke-width="2.5" filter="url(#rough)"/>
+    <text x="30" y="44" font-size="24" font-weight="bold" fill="#222">1. Collect your words</text>
+    <g filter="url(#rough)">
+      <rect x="40" y="110" width="120" height="150" rx="6" fill="#e8f1ff" stroke="#222" stroke-width="2.5" transform="rotate(-6 100 185)"/>
+      <rect x="55" y="105" width="120" height="150" rx="6" fill="#fff" stroke="#222" stroke-width="2.5" transform="rotate(3 115 180)"/>
+    </g>
+    <text x="72" y="140" font-size="17" fill="#222">Medium</text>
+    <text x="72" y="168" font-size="17" fill="#222">LinkedIn</text>
+    <text x="72" y="196" font-size="17" fill="#222">GitHub, X</text>
+    <text x="72" y="224" font-size="17" fill="#222">long reports</text>
+    <text x="60" y="290" font-size="18" font-weight="bold" fill="#1d4ed8">90 passages</text>
+    <path d="M190 185 L260 185" stroke="#222" stroke-width="3" marker-end="url(#arrow)" fill="none"/>
+    <g filter="url(#rough)">
+      <ellipse cx="335" cy="185" rx="62" ry="58" fill="#fed7aa" stroke="#222" stroke-width="2.5"/>
+      <circle cx="315" cy="172" r="7" fill="#222"/><circle cx="355" cy="172" r="7" fill="#222"/>
+      <path d="M310 208 Q335 226 360 208" stroke="#222" stroke-width="3" fill="none"/>
+      <path d="M392 96 L530 96 L530 136 L420 136 L384 152 L398 136 L392 136 Z" fill="#fff" stroke="#222" stroke-width="2"/>
+    </g>
+    <text x="404" y="122" font-size="16" fill="#222">rough it up!</text>
+    <text x="300" y="268" font-size="16" fill="#9a3412">Meta API</text>
+    <g filter="url(#rough)">
+      <rect x="420" y="190" width="110" height="36" rx="6" fill="#f3f4f6" stroke="#222" stroke-width="2"/>
+      <rect x="420" y="236" width="110" height="36" rx="6" fill="#f3f4f6" stroke="#222" stroke-width="2"/>
+      <rect x="420" y="282" width="110" height="36" rx="6" fill="#f3f4f6" stroke="#222" stroke-width="2"/>
+    </g>
+    <text x="440" y="214" font-size="16" fill="#222">"yo bro..."</text>
+    <text x="440" y="260" font-size="16" fill="#222">notes, notes</text>
+    <text x="440" y="306" font-size="16" fill="#222">dictation...</text>
+    <text x="40" y="390" font-size="21" fill="#222">Each pair: a rough version as input,</text>
+    <text x="40" y="420" font-size="21" fill="#222">what you actually published as target.</text>
+    <text x="40" y="460" font-size="21" font-weight="bold" fill="#15803d">271 training examples, split by document</text>
+    <text x="40" y="505" font-size="17" fill="#777" font-style="italic">(The reports got in too. Voice is not always casual.)</text>
+  </g>
+
+  <!-- Panel 2 -->
+  <g transform="translate(620,120)">
+    <rect width="560" height="530" rx="18" fill="#fff" stroke="#222" stroke-width="3.5" filter="url(#rough)"/>
+    <rect x="16" y="14" width="270" height="44" rx="8" fill="#ffe27a" stroke="#222" stroke-width="2.5" filter="url(#rough)"/>
+    <text x="30" y="44" font-size="24" font-weight="bold" fill="#222">2. Freeze the giant</text>
+    <g transform="translate(0,45)">
+    <g filter="url(#rough)">
+      <rect x="60" y="110" width="170" height="200" rx="22" fill="#dbeafe" stroke="#222" stroke-width="3"/>
+      <rect x="95" y="80" width="100" height="40" rx="10" fill="#bfdbfe" stroke="#222" stroke-width="2.5"/>
+      <line x1="145" y1="80" x2="145" y2="55" stroke="#222" stroke-width="3"/>
+      <circle cx="145" cy="50" r="8" fill="#f87171" stroke="#222" stroke-width="2"/>
+      <rect x="90" y="150" width="40" height="30" rx="6" fill="#fff" stroke="#222" stroke-width="2.5"/>
+      <rect x="160" y="150" width="40" height="30" rx="6" fill="#fff" stroke="#222" stroke-width="2.5"/>
+      <path d="M105 240 L185 240" stroke="#222" stroke-width="3"/>
+    </g>
+    <text x="104" y="172" font-size="18" fill="#222">- -</text>
+    <text x="173" y="172" font-size="18" fill="#222">- -</text>
+    </g>
+    <text x="60" y="382" font-size="19" font-weight="bold" fill="#1d4ed8">Gemma 4 E4B</text>
+    <text x="230" y="382" font-size="18" fill="#222">7.94 B parameters</text>
+    <text x="210" y="120" font-size="40" fill="#60a5fa">❄</text>
+    <text x="40" y="300" font-size="34" fill="#60a5fa">❄</text>
+    <path d="M250 210 L320 210" stroke="#222" stroke-width="3" marker-end="url(#arrow)" fill="none"/>
+    <text x="252" y="196" font-size="15" fill="#222">squeeze</text>
+    <g filter="url(#rough)">
+      <rect x="335" y="150" width="190" height="120" rx="10" fill="#dcfce7" stroke="#222" stroke-width="3"/>
+      <rect x="355" y="270" width="20" height="18" fill="#facc15" stroke="#222" stroke-width="2"/>
+      <rect x="395" y="270" width="20" height="18" fill="#facc15" stroke="#222" stroke-width="2"/>
+      <rect x="435" y="270" width="20" height="18" fill="#facc15" stroke="#222" stroke-width="2"/>
+      <rect x="475" y="270" width="20" height="18" fill="#facc15" stroke="#222" stroke-width="2"/>
+    </g>
+    <text x="352" y="195" font-size="22" font-weight="bold" fill="#15803d">NVIDIA L4</text>
+    <text x="352" y="225" font-size="18" fill="#222">24 GB</text>
+    <text x="352" y="252" font-size="18" fill="#222">4-bit NF4 inside</text>
+    <text x="40" y="420" font-size="21" fill="#222">The original weights never learn.</text>
+    <text x="40" y="450" font-size="21" fill="#222">They are frozen and squashed to 4 bits</text>
+    <text x="40" y="480" font-size="21" fill="#222">so the model fits on one self-deleting L4.</text>
+    <text x="40" y="512" font-size="17" fill="#777" font-style="italic">(The Q in QLoRA. It could also stand for "quite cramped".)</text>
+  </g>
+
+  <!-- Panel 3 -->
+  <g transform="translate(1210,120)">
+    <rect width="560" height="530" rx="18" fill="#fff" stroke="#222" stroke-width="3.5" filter="url(#rough)"/>
+    <rect x="16" y="14" width="320" height="44" rx="8" fill="#ffe27a" stroke="#222" stroke-width="2.5" filter="url(#rough)"/>
+    <text x="30" y="44" font-size="24" font-weight="bold" fill="#222">3. Clip on tiny adapters</text>
+    <g filter="url(#rough)">
+      <rect x="60" y="90" width="200" height="26" rx="4" fill="#dbeafe" stroke="#222" stroke-width="2"/>
+      <rect x="60" y="122" width="200" height="26" rx="4" fill="#dbeafe" stroke="#222" stroke-width="2"/>
+      <rect x="60" y="154" width="200" height="26" rx="4" fill="#dbeafe" stroke="#222" stroke-width="2"/>
+      <rect x="60" y="186" width="200" height="26" rx="4" fill="#dbeafe" stroke="#222" stroke-width="2"/>
+      <rect x="60" y="250" width="200" height="26" rx="4" fill="#dbeafe" stroke="#222" stroke-width="2"/>
+      <rect x="60" y="282" width="200" height="26" rx="4" fill="#dbeafe" stroke="#222" stroke-width="2"/>
+      <rect x="250" y="92" width="34" height="22" rx="5" fill="#fb923c" stroke="#222" stroke-width="2"/>
+      <rect x="250" y="124" width="34" height="22" rx="5" fill="#fb923c" stroke="#222" stroke-width="2"/>
+      <rect x="250" y="156" width="34" height="22" rx="5" fill="#fb923c" stroke="#222" stroke-width="2"/>
+      <rect x="250" y="188" width="34" height="22" rx="5" fill="#fb923c" stroke="#222" stroke-width="2"/>
+      <rect x="250" y="252" width="34" height="22" rx="5" fill="#fb923c" stroke="#222" stroke-width="2"/>
+      <rect x="250" y="284" width="34" height="22" rx="5" fill="#fb923c" stroke="#222" stroke-width="2"/>
+    </g>
+    <text x="72" y="108" font-size="15" fill="#222">layer 42</text>
+    <text x="150" y="236" font-size="22" fill="#222">⋮</text>
+    <text x="72" y="300" font-size="15" fill="#222">layer 1</text>
+    <text x="300" y="112" font-size="16" fill="#9a3412">B·A, rank 16</text>
+    <text x="300" y="168" font-size="16" fill="#222">on q, k, v, o,</text>
+    <text x="300" y="190" font-size="16" fill="#222">gate, up, down</text>
+    <text x="300" y="240" font-size="15" fill="#777">(k, v in 24 layers:</text>
+    <text x="300" y="260" font-size="15" fill="#777">later layers share</text>
+    <text x="300" y="280" font-size="15" fill="#777">earlier keys)</text>
+    <g filter="url(#rough)">
+      <circle cx="450" cy="380" r="70" fill="#fff7ed" stroke="#222" stroke-width="3"/>
+      <path d="M450 380 L450 310 A70 70 0 0 1 451.9 310.0 Z" fill="#fb923c" stroke="#222" stroke-width="2"/>
+    </g>
+    <text x="40" y="360" font-size="38" font-weight="bold" fill="#c2410c">34.9 M</text>
+    <text x="40" y="392" font-size="21" fill="#222">trainable parameters</text>
+    <text x="40" y="424" font-size="26" font-weight="bold" fill="#c2410c">= 0.44 % of the model</text>
+    <text x="40" y="470" font-size="19" fill="#222">All 42 text layers get adapters.</text>
+    <text x="40" y="498" font-size="19" fill="#222">Embeddings, vision and audio stay untouched.</text>
+    <text x="395" y="470" font-size="15" fill="#777" font-style="italic">(that sliver)</text>
+  </g>
+
+  <!-- Panel 4 -->
+  <g transform="translate(30,680)">
+    <rect width="560" height="550" rx="18" fill="#fff" stroke="#222" stroke-width="3.5" filter="url(#rough)"/>
+    <rect x="16" y="14" width="380" height="44" rx="8" fill="#ffe27a" stroke="#222" stroke-width="2.5" filter="url(#rough)"/>
+    <text x="30" y="44" font-size="24" font-weight="bold" fill="#222">4. Grade only your words</text>
+    <g filter="url(#rough)">
+      <rect x="40" y="90" width="230" height="130" rx="10" fill="#f3f4f6" stroke="#222" stroke-width="2.5"/>
+      <rect x="290" y="90" width="230" height="130" rx="10" fill="#dcfce7" stroke="#222" stroke-width="2.5"/>
+    </g>
+    <text x="58" y="122" font-size="18" font-weight="bold" fill="#222">prompt</text>
+    <text x="58" y="150" font-size="16" fill="#222">rough input</text>
+    <text x="58" y="174" font-size="16" fill="#222">+ 2 retrieved passages</text>
+    <text x="58" y="204" font-size="16" fill="#991b1b">no loss here ✗</text>
+    <text x="308" y="122" font-size="18" font-weight="bold" fill="#222">completion</text>
+    <text x="308" y="150" font-size="16" fill="#222">what you really</text>
+    <text x="308" y="174" font-size="16" fill="#222">published</text>
+    <text x="308" y="204" font-size="16" fill="#15803d">loss here ✓</text>
+    <g filter="url(#rough)">
+      <line x1="60" y1="260" x2="60" y2="380" stroke="#222" stroke-width="2.5"/>
+      <line x1="60" y1="380" x2="300" y2="380" stroke="#222" stroke-width="2.5"/>
+      <path d="M65 270 C 110 300, 140 330, 190 345 S 270 360, 295 362" stroke="#1d4ed8" stroke-width="4" fill="none"/>
+    </g>
+    <text x="70" y="400" font-size="15" fill="#555">training steps</text>
+    <text x="25" y="320" font-size="15" fill="#555" transform="rotate(-90 25 320)">loss</text>
+    <text x="320" y="285" font-size="18" fill="#222">2 epochs</text>
+    <text x="320" y="312" font-size="18" fill="#222">lr 2e-4, cosine</text>
+    <text x="320" y="339" font-size="18" fill="#222">8-bit AdamW</text>
+    <text x="320" y="366" font-size="18" fill="#222">~15 min on the L4</text>
+    <text x="40" y="450" font-size="21" fill="#222">completion_only_loss=True: the model is never</text>
+    <text x="40" y="480" font-size="21" fill="#222">marked on copying the prompt, only on writing</text>
+    <text x="40" y="510" font-size="21" fill="#222">the passage you wrote.</text>
+    <text x="40" y="538" font-size="17" fill="#777" font-style="italic">(Like an exam that only marks the answer, not the question.)</text>
+  </g>
+
+  <!-- Panel 5 -->
+  <g transform="translate(620,680)">
+    <rect width="560" height="550" rx="18" fill="#fff" stroke="#222" stroke-width="3.5" filter="url(#rough)"/>
+    <rect x="16" y="14" width="210" height="44" rx="8" fill="#ffe27a" stroke="#222" stroke-width="2.5" filter="url(#rough)"/>
+    <text x="30" y="44" font-size="24" font-weight="bold" fill="#222">5. Bake it in</text>
+    <text x="280" y="118" text-anchor="middle" font-size="46" font-weight="bold" fill="#222">W′ = W + 2·B·A</text>
+    <g filter="url(#rough)">
+      <rect x="150" y="185" width="260" height="170" rx="16" fill="#fee2e2" stroke="#222" stroke-width="3"/>
+      <rect x="180" y="215" width="200" height="110" rx="10" fill="#fff" stroke="#222" stroke-width="2.5"/>
+      <circle cx="200" cy="370" r="10" fill="#222"/><circle cx="360" cy="370" r="10" fill="#222"/>
+      <path d="M215 180 q8 -18 0 -30 M260 180 q8 -18 0 -30 M305 180 q8 -18 0 -30" stroke="#f97316" stroke-width="3" fill="none"/>
+    </g>
+    <text x="205" y="262" font-size="18" fill="#222">bf16 base</text>
+    <text x="205" y="290" font-size="18" fill="#222">+ adapter, on CPU</text>
+    <text x="40" y="425" font-size="21" fill="#222">Out comes a plain 14.8 GB model for vLLM.</text>
+    <text x="40" y="458" font-size="21" font-weight="bold" fill="#c2410c">59 % of the values in a query matrix moved</text>
+    <text x="40" y="488" font-size="19" fill="#222">(B·A is dense; the rest rounded to the same bf16 number)</text>
+    <text x="40" y="530" font-size="17" fill="#777" font-style="italic">(Trained 0.44 %. Nudged most of the text network anyway.)</text>
+  </g>
+
+  <!-- Panel 6 -->
+  <g transform="translate(1210,680)">
+    <rect width="560" height="550" rx="18" fill="#fff" stroke="#222" stroke-width="3.5" filter="url(#rough)"/>
+    <rect x="16" y="14" width="270" height="44" rx="8" fill="#ffe27a" stroke="#222" stroke-width="2.5" filter="url(#rough)"/>
+    <text x="30" y="44" font-size="24" font-weight="bold" fill="#222">6. The DPO detour</text>
+    <g filter="url(#rough)">
+      <rect x="40" y="90" width="210" height="80" rx="10" fill="#dcfce7" stroke="#222" stroke-width="2.5"/>
+      <rect x="40" y="185" width="210" height="80" rx="10" fill="#fee2e2" stroke="#222" stroke-width="2.5"/>
+      <rect x="290" y="95" width="230" height="170" rx="14" fill="#f5f3ff" stroke="#222" stroke-width="2.5"/>
+    </g>
+    <text x="58" y="122" font-size="18" font-weight="bold" fill="#15803d">chosen</text>
+    <text x="58" y="150" font-size="16" fill="#222">your real passage</text>
+    <text x="58" y="217" font-size="18" font-weight="bold" fill="#991b1b">rejected</text>
+    <text x="58" y="245" font-size="16" fill="#222">a sloppy near-copy</text>
+    <text x="305" y="128" font-size="18" fill="#222">80 pairs, β = 0.1</text>
+    <text x="305" y="162" font-size="18" fill="#15803d">slang 16 → 0 ✓</text>
+    <text x="305" y="194" font-size="18" fill="#991b1b">facts 19 → 13 ✗</text>
+    <text x="305" y="226" font-size="18" fill="#991b1b">invented a race</text>
+    <text x="305" y="250" font-size="18" fill="#991b1b">condition ✗</text>
+    <g transform="rotate(-12 280 330)" filter="url(#rough)">
+      <rect x="150" y="300" width="270" height="70" rx="10" fill="none" stroke="#dc2626" stroke-width="5"/>
+    </g>
+    <text x="285" y="349" text-anchor="middle" font-size="40" font-weight="bold" fill="#dc2626" transform="rotate(-12 280 330)">REJECTED</text>
+    <text x="40" y="430" font-size="21" fill="#222">Preference tuning polished away the slang</text>
+    <text x="40" y="460" font-size="21" fill="#222">and quietly made things up. Production</text>
+    <text x="40" y="490" font-size="21" fill="#222">stays plain SFT. Its weights were deleted.</text>
+    <text x="40" y="530" font-size="17" fill="#777" font-style="italic">(Sounding confident is not the same as being right.)</text>
+  </g>
+</svg>
