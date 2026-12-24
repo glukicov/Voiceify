@@ -28,7 +28,7 @@ dependencies = [
     "regex>=2026.11.25",
     "typer>=0.27.3",
     "uvicorn>=0.54.0",
-    "zenml[local]>=0.98.1",
+    "zenml[local]>=0.100.0",
 ]
 
 [project.scripts]
